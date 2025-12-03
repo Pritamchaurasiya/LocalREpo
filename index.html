@@ -1,0 +1,337 @@
+{% extends "base.html" %}
+{% load static humanize %}
+
+{% block title %}Home — AgriB2B Marketplace{% endblock %}
+
+{% block extra_css %}
+{# Page-specific CSS hooks (assumed Bootstrap in base.html) #}
+<style>
+  /* Small custom styles to complement base Bootstrap */
+  .hero {
+    background: linear-gradient(90deg, rgba(34,139,34,0.06), rgba(255,255,255,0.02));
+    padding: 3.5rem 0;
+  }
+  .vendor-card { border: 1px solid #e6ece6; border-radius: .5rem; }
+  .product-card { border: 1px solid #f0f3ef; border-radius: .5rem; }
+  .cart-widget { background:#fff; border:1px solid #e9f3ea; border-radius:.5rem; padding:1rem; }
+  .category-badge { font-size:.78rem; padding:.25rem .5rem; border-radius:.25rem; }
+  .truncate-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  @media (max-width: 768px) {
+    .hero { padding: 2rem 0; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- HERO / CTA -->
+<section class="hero" aria-label="Hero banner">
+  <div class="container">
+    <div class="row align-items-center">
+      <div class="col-md-7">
+        <h1 class="display-5 fw-bold">AgriB2B — Farmers & Vendors Connected</h1>
+        <p class="lead">Buy quality seeds, fertilizers, tools and machinery directly from verified vendors. Vendor onboarding and bulk-buying supported.</p>
+
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="{% url 'vendor:register' %}" class="btn btn-success btn-lg" role="button">Register as Vendor</a>
+          <a href="{% url 'accounts:register_farmer' %}" class="btn btn-outline-primary btn-lg" role="button">Register as Farmer</a>
+          <a href="{% url 'catalog:browse' %}" class="btn btn-outline-secondary btn-lg">Start Buying</a>
+        </div>
+
+        <ul class="mt-4 list-unstyled small text-muted">
+          <li><strong>Verified Vendors:</strong> Quality checks & KYC verified</li>
+          <li><strong>Bulk Pricing:</strong> Tiered discounts for B2B orders</li>
+          <li><strong>Fast Support:</strong> Farmer helpline & vendor support</li>
+        </ul>
+      </div>
+
+      <div class="col-md-5 text-center">
+        <img src="{% static 'images/hero-agri.png' %}" alt="Farmers and Vendors" class="img-fluid" style="max-height:320px;">
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container my-5">
+  <div class="row">
+
+    <!-- LEFT COLUMN: Vendors & Featured Products -->
+    <main class="col-lg-8">
+
+      <!-- Vendors-wise product list -->
+      <!-- Vendors Section -->
+      <section id="vendors" class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h4">Top Vendors</h2>
+          <a href="{% url 'vendor:list' %}" class="small">View all vendors &raquo;</a>
+        </div>
+
+        <div class="row g-3">
+          {% for vendor in vendors %}
+          <div class="col-md-6">
+            <article class="vendor-card p-3 h-100">
+              <div class="d-flex align-items-start">
+                <img src="{{ vendor.logo_url|default:static('images/vendor-placeholder.png') }}" alt="{{ vendor.name }}" class="rounded me-3" style="width:64px; height:64px; object-fit:cover;">
+                <div class="flex-grow-1">
+                  <h3 class="h6 mb-1"><a href="{% url 'vendor:detail' vendor.slug %}" class="text-dark text-decoration-none">{{ vendor.name }}</a></h3>
+                  <p class="mb-1 small text-muted">{{ vendor.location }}</p>
+                  <div class="mb-2">
+                    {% for cat in vendor.top_categories %}
+                      <span class="badge bg-light text-dark me-1 category-badge">{{ cat }}</span>
+                    {% empty %}
+                      <span class="text-muted small">No categories</span>
+                    {% endfor %}
+                  </div>
+
+                  {# vendor products preview #}
+                  <div class="d-flex gap-2 flex-wrap">
+                    {% for p in vendor.products|slice:":3" %}
+                      <div class="border rounded p-1" style="min-width:120px;">
+                        <div class="fw-semibold small">{{ p.name }}</div>
+                        <div class="small text-muted">₹{{ p.price|floatformat:2 }}</div>
+                      </div>
+                    {% empty %}
+                      <div class="small text-muted">No products</div>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-3 d-flex justify-content-between align-items-center">
+                <div>
+                  <a href="{% url 'vendor:catalog' vendor.slug %}" class="btn btn-sm btn-outline-success">View Catalog</a>
+                  <a href="{% url 'vendor:contact' vendor.slug %}" class="btn btn-sm btn-outline-secondary">Contact Vendor</a>
+                </div>
+                <div class="small text-muted">Since {{ vendor.created_at|date:"Y" }}</div>
+              </div>
+            </article>
+          </div>
+          {% empty %}
+          <div class="col-12">
+            <div class="alert alert-info mb-0">No vendors found. <a href="{% url 'vendor:register' %}">Become a vendor</a></div>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- Products Listing -->
+      <!-- Products Section -->
+      <section id="products" class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h4">Featured Products</h2>
+          <div>
+            <a href="{% url 'catalog:products' %}" class="small">See all products &raquo;</a>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          {% for product in products %}
+          <div class="col-sm-6 col-md-4">
+            <article class="product-card p-3 h-100 d-flex flex-column">
+              <div class="text-center mb-2">
+                <img src="{{ product.image_url|default:static('images/product-placeholder.png') }}" alt="{{ product.name }}" class="img-fluid" style="height:140px; object-fit:cover;">
+              </div>
+
+              <div class="flex-grow-1">
+                <h4 class="h6 mb-1"><a href="{% url 'catalog:product_detail' product.slug %}" class="text-dark text-decoration-none">{{ product.name }}</a></h4>
+                <div class="mb-1 small text-muted truncate-2">{{ product.short_description }}</div>
+                <div class="mt-2">
+                  <span class="fw-bold">₹{{ product.price|floatformat:2 }}</span>
+                  {% if product.mrp and product.mrp > product.price %}
+                    <span class="text-muted small text-decoration-line-through ms-2">₹{{ product.mrp|floatformat:2 }}</span>
+                  {% endif %}
+                </div>
+                <div class="mt-2 small text-muted">Sold by <a href="{% url 'vendor:detail' product.vendor.slug %}">{{ product.vendor.name }}</a></div>
+              </div>
+
+              <div class="mt-3 d-flex justify-content-between align-items-center">
+                <form action="{% url 'cart:add' product.id %}" method="post" class="d-inline">
+                  {% csrf_token %}
+                  <input type="hidden" name="quantity" value="1">
+                  <button type="submit" class="btn btn-sm btn-success">Add to Cart</button>
+                </form>
+
+                <a href="{% url 'catalog:product_detail' product.slug %}" class="btn btn-sm btn-outline-secondary">View</a>
+              </div>
+            </article>
+          </div>
+          {% empty %}
+          <div class="col-12">
+            <div class="alert alert-warning mb-0">No products available at the moment.</div>
+          </div>
+          {% endfor %}
+        </div>
+
+        {# Pagination (if provided in context) #}
+        {% if products.has_other_pages %}
+        <nav class="mt-4" aria-label="Products pagination">
+          <ul class="pagination">
+            {% if products.has_previous %}
+              <li class="page-item"><a class="page-link" href="?page={{ products.previous_page_number }}">Previous</a></li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">Previous</span></li>
+            {% endif %}
+            {% for num in products.paginator.page_range %}
+              <li class="page-item {% if products.number == num %}active{% endif %}">
+                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+              </li>
+            {% endfor %}
+            {% if products.has_next %}
+              <li class="page-item"><a class="page-link" href="?page={{ products.next_page_number }}">Next</a></li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">Next</span></li>
+            {% endif %}
+          </ul>
+        </nav>
+        {% endif %}
+      </section>
+
+    </main>
+
+    <!-- RIGHT COLUMN: Cart Summary, Account Links, Contact Widget -->
+    <aside class="col-lg-4">
+
+      <!-- Account / Quick Links -->
+      <div class="mb-4 p-3 bg-white border rounded">
+        <h3 class="h6 mb-2">Account</h3>
+        {% if user.is_authenticated %}
+          <div class="d-flex align-items-center mb-2">
+            <img src="{{ user.profile.avatar_url|default:static('images/user-placeholder.png') }}" alt="{{ user.username }}" class="rounded-circle me-2" style="width:44px; height:44px; object-fit:cover;">
+            <div>
+              <div class="fw-semibold small">{{ user.get_full_name|default:user.username }}</div>
+              <div class="small text-muted">{{ user.email }}</div>
+            </div>
+          </div>
+          <ul class="list-unstyled small mb-0">
+            <li><a href="{% url 'accounts:dashboard' %}">My Account</a></li>
+            <li><a href="{% url 'orders:list' %}">My Orders</a></li>
+            <li><a href="{% url 'accounts:profile' %}">My Profile</a></li>
+            <li><a href="{% url 'cart:view' %}">My Cart {% if cart_count %}({{ cart_count }}){% endif %}</a></li>
+            <li><a href="{% url 'wishlist:list' %}">My Wishlist</a></li>
+          </ul>
+        {% else %}
+          <p class="small text-muted mb-2">Login to see personalized options</p>
+          <div class="d-grid gap-2">
+            <a href="{% url 'accounts:login' %}" class="btn btn-outline-primary btn-sm">Login</a>
+            <a href="{% url 'accounts:register_farmer' %}" class="btn btn-primary btn-sm">Create Account (Farmer)</a>
+            <a href="{% url 'vendor:register' %}" class="btn btn-success btn-sm">Register as Vendor</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Cart / Checkout Widget -->
+      <div class="cart-widget mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h4 class="h6 mb-0">Cart Summary</h4>
+          <small class="text-muted">{{ cart_count|default:0 }} items</small>
+        </div>
+        <div class="small text-muted mb-2">Subtotal: <strong>₹{{ cart_subtotal|floatformat:2|default:"0.00" }}</strong></div>
+
+        <div class="d-grid gap-2">
+          <a href="{% url 'cart:view' %}" class="btn btn-outline-secondary btn-sm">View Cart</a>
+          <a href="{% url 'checkout:start' %}" class="btn btn-success btn-sm">Go to Checkout</a>
+        </div>
+      </div>
+
+      <!-- Contact / Support Widget -->
+      <div class="p-3 bg-white border rounded mb-4">
+        <h4 class="h6">Contact Support</h4>
+        <p class="small text-muted">Questions? Call/WhatsApp or send a message.</p>
+        <ul class="list-unstyled small mb-2">
+          <li>Helpline: <a href="tel:+911234567890">+91 12345 67890</a></li>
+          <li>Email: <a href="mailto:support@example.com">support@example.com</a></li>
+        </ul>
+
+        <form action="{% url 'contact:submit' %}" method="post" novalidate>
+          {% csrf_token %}
+          <div class="mb-2">
+            <label for="id_name" class="form-label visually-hidden">Name</label>
+            <input id="id_name" name="name" type="text" class="form-control form-control-sm" placeholder="Your name" required>
+          </div>
+          <div class="mb-2">
+            <label for="id_email" class="form-label visually-hidden">Email</label>
+            <input id="id_email" name="email" type="email" class="form-control form-control-sm" placeholder="Email" required>
+          </div>
+          <div class="mb-2">
+            <label for="id_message" class="form-label visually-hidden">Message</label>
+            <textarea id="id_message" name="message" rows="3" class="form-control form-control-sm" placeholder="Message" required></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100">Send Message</button>
+        </form>
+      </div>
+
+      <!-- Quick Links: Policies / Help / Vendor Support -->
+      <div class="p-3 bg-white border rounded small">
+        <h4 class="h6 mb-2">Quick Links</h4>
+        <ul class="list-unstyled mb-0">
+          <li><a href="{% url 'about' %}">About</a></li>
+          <li><a href="{% url 'help:faqs' %}">Help & FAQs</a></li>
+          <li><a href="{% url 'policies:terms' %}">Terms & Conditions</a></li>
+          <li><a href="{% url 'policies:privacy' %}">Privacy Policy</a></li>
+          <li><a href="{% url 'vendor:support' %}">Vendor Support</a></li>
+          <li><a href="{% url 'farmer:support' %}">Farmer Support</a></li>
+        </ul>
+      </div>
+
+    </aside>
+  </div>
+</div>
+
+<!-- CONTACT / FOOTER PREVIEW SECTION (Contact form larger + map placeholder) -->
+<section id="contact" class="bg-light py-5">
+  <div class="container">
+    <div class="row g-4 align-items-start">
+      <div class="col-lg-6">
+        <h3 class="h5">Get in touch</h3>
+        <p class="small text-muted">For partnerships, vendor onboarding or bulk procurement, contact our team.</p>
+
+        <form action="{% url 'contact:submit' %}" method="post" class="row g-2">
+          {% csrf_token %}
+          <div class="col-12">
+            <label class="form-label visually-hidden" for="contact_name">Name</label>
+            <input id="contact_name" name="name" type="text" class="form-control" placeholder="Your name" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label visually-hidden" for="contact_email">Email</label>
+            <input id="contact_email" name="email" type="email" class="form-control" placeholder="Email" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label visually-hidden" for="contact_phone">Phone</label>
+            <input id="contact_phone" name="phone" type="tel" class="form-control" placeholder="Phone (optional)">
+          </div>
+          <div class="col-12">
+            <label class="form-label visually-hidden" for="contact_message">Message</label>
+            <textarea id="contact_message" name="message" rows="5" class="form-control" placeholder="How can we help?" required></textarea>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-success">Send Enquiry</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="col-lg-6">
+        <h3 class="h6">Our office</h3>
+        <p class="small text-muted">Regional offices & local farmer-support centers across India.</p>
+        <div class="ratio ratio-16x9 rounded" role="img" aria-label="Map placeholder">
+          <img src="{% static 'images/map-placeholder.png' %}" alt="Map of offices" class="img-fluid">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+{# Page-level JS, assume base.html already loads jQuery/bootstrap if needed #}
+<script>
+  // Small accessible enhancement: focus on contact name when coming from CTA
+  document.addEventListener('DOMContentLoaded', function () {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('focus') === 'contact') {
+      const el = document.getElementById('contact_name');
+      if (el) { el.focus(); }
+    }
+  });
+</script>
+{% endblock %}
